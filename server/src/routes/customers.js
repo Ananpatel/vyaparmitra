@@ -1,0 +1,7 @@
+import {Router} from 'express';import mongoose from 'mongoose';import {Customer} from '../models/BusinessRecord.js';import {businessScope} from '../middleware/businessScope.js';
+const router=Router();router.use(businessScope);
+router.get('/',async(req,res,next)=>{try{const data=await Customer.find({businessId:req.businessId,status:{$ne:'Deleted'}}).sort({createdAt:-1}).lean();res.json({ok:true,data});}catch(e){next(e)}});
+router.post('/',async(req,res,next)=>{try{const {name,phone,email,city,address}=req.body;if(!name?.trim())return res.status(400).json({message:'Customer name is required'});const data=await Customer.create({businessId:req.businessId,name,phone,email,city,address});res.status(201).json({ok:true,data});}catch(e){next(e)}});
+router.put('/:id',async(req,res,next)=>{try{if(!mongoose.isValidObjectId(req.params.id))return res.status(400).json({message:'Invalid record ID'});const data=await Customer.findOneAndUpdate({_id:req.params.id,businessId:req.businessId},req.body,{new:true,runValidators:true});if(!data)return res.status(404).json({message:'Customer not found'});res.json({ok:true,data});}catch(e){next(e)}});
+router.delete('/:id',async(req,res,next)=>{try{const data=await Customer.findOneAndUpdate({_id:req.params.id,businessId:req.businessId},{status:'Inactive'},{new:true});if(!data)return res.status(404).json({message:'Customer not found'});res.json({ok:true,data});}catch(e){next(e)}});
+export default router;
